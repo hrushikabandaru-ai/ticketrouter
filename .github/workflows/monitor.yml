@@ -71,7 +71,7 @@ jobs:
               f"- Reference records: {data['reference_records']}",
               f"- Current records: {data['current_records']}",
               f"- Drifted columns: {data['drifted_columns']}/{data['total_columns']}",
-              f"- Drift share: {data['drift_share']:.2%}",
+              f"- Drift share: {data['drift_share']:.2%}" if data.get("drift_share") is not None else "- Drift share: N/A (no production tickets)",
               "",
               "| Feature | Score | Threshold | Drift |",
               "|---|---:|---:|---|",
