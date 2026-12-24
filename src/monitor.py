@@ -42,20 +42,32 @@ def build_monitoring_features(
 
 
 def fetch_production_tickets():
-    response = requests.get(API_URL, timeout=180)
-    response.raise_for_status()
+    import time
 
-    tickets = response.json().get("tickets", [])
+    for attempt in range(3):
+        try:
+            response = requests.get(API_URL, timeout=180)
+            response.raise_for_status()
 
+            tickets = response.json().get("tickets", [])
 
-    return pd.DataFrame([
-        {
-            "subject": t.get("subject") or "",
-            "description": t.get("description") or "",
-            "queue": t.get("predicted_queue")
-        }
-        for t in tickets
-    ])
+            return pd.DataFrame([
+                {
+                    "subject": t.get("subject") or "",
+                    "description": t.get("description") or "",
+                    "queue": t.get("predicted_queue")
+                }
+                for t in tickets
+            ])
+
+        except requests.RequestException as exc:
+            print(f"API attempt {attempt + 1} failed: {exc}")
+
+            if attempt < 2:
+                time.sleep(15)
+
+    print("Monitoring skipped: production API unavailable.")
+    return pd.DataFrame()
 
 
 def run_monitoring():
@@ -82,7 +94,7 @@ def run_monitoring():
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         output = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "status": "NO DATA",
+            "status": "NO DATA / API UNAVAILABLE",
             "reference_records": len(reference),
             "current_records": 0,
             "total_columns": 0,
