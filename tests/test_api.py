@@ -14,7 +14,7 @@ def client(tmp_path, monkeypatch):
     from app.database import init_db
     init_db()
 
-    # Mock the ML predictor
+    # Mock the ML predictor before FastAPI startup
     class MockPredictor:
         def predict(self, text):
             return {
@@ -28,9 +28,10 @@ def client(tmp_path, monkeypatch):
                 "inference_latency_ms": 5.0,
             }
 
+    # Replace real predictor before TestClient starts
+    monkeypatch.setattr("app.main.TicketPredictor", MockPredictor)
+
     with TestClient(app) as test_client:
-        # Override the real predictor after FastAPI lifespan startup
-        app.state.predictor = MockPredictor()
         yield test_client
 
 
