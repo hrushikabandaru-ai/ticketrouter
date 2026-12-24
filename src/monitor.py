@@ -47,8 +47,6 @@ def fetch_production_tickets():
 
     tickets = response.json().get("tickets", [])
 
-    if not tickets:
-        raise RuntimeError("No production tickets available.")
 
     return pd.DataFrame([
         {
@@ -79,6 +77,28 @@ def run_monitoring():
     reference["queue"] = reference["queue"].astype(str)
 
     production_raw = fetch_production_tickets()
+
+    if production_raw.empty:
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+        output = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "status": "NO DATA",
+            "reference_records": len(reference),
+            "current_records": 0,
+            "total_columns": 0,
+            "drifted_columns": 0,
+            "drift_share": None,
+            "features": []
+        }
+
+        json_path = f"{REPORT_DIR}/monitoring_status_{timestamp}.json"
+
+        with open(json_path, "w") as f:
+            json.dump(output, f, indent=2)
+
+        print(json.dumps(output, indent=2))
+        print(f"\\nJSON report: {json_path}")
+        return output
 
     current = build_monitoring_features(production_raw)
 
